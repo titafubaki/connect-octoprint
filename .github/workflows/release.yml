@@ -1,0 +1,37 @@
+name: Publish to Plugin Marketplace
+
+# Publishing a GitHub release tagged v<version>, the version in module.yaml, hands
+# the commit to the marketplace's builder. It builds the programs itself, signs the
+# release and uploads it with the source. A person at Prusa reviews it before
+# anybody can install it.
+#
+# Started by hand (Actions, Publish to Plugin Marketplace, Run workflow), it is a
+# rehearsal: it builds and checks the same way, signs with a throwaway key and
+# uploads nothing.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    uses: prusa3d/prusa-connect-marketplace-publish/.github/workflows/publish.yml@v1
+    with:
+      path: .
+      # ui/ is plain JavaScript and ships as it is in the commit, so there is
+      # nothing to build and the bundle is the folder itself.
+      bundle-command: 'true'
+      bundle-output: .
+      # Prusa Connect into .core/, until its SDK is published. Keep it equal to CORE
+      # in build.sh.
+      core-ref: v0.1.0-beta.4
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+    # By name: `secrets: inherit` does not reach a workflow in another organisation.
+    secrets:
+      PRUSA_CONNECT_EXTENSION_SIGNING_KEY: ${{ secrets.PRUSA_CONNECT_EXTENSION_SIGNING_KEY }}
+    permissions:
+      contents: read
+      id-token: write # proves to the marketplace which repository this is
+      attestations: write # records what the programs were built from

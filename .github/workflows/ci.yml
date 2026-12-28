@@ -1,0 +1,35 @@
+name: CI
+
+# Every push runs the tests, builds the release and holds it to the checks of the
+# marketplace, so a release it would refuse fails here first.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: sh build.sh
+      - name: Throwaway signing key
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$RUNNER_TEMP/throwaway.pem" 2>/dev/null
+          { echo 'THROWAWAY_KEY<<EOF'; cat "$RUNNER_TEMP/throwaway.pem"; echo 'EOF'; } >> "$GITHUB_ENV"
+      - name: Check the release (dry run)
+        uses: prusa3d/prusa-connect-marketplace-publish@v1
+        with:
+          path: release
+          private-key: ${{ env.THROWAWAY_KEY }}
+          check-version: 'false'
+          dry-run: 'true'
