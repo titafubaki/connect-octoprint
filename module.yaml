@@ -1,0 +1,74 @@
+# The manifest of this module. The server reads it at install.
+name: octoprint
+title: OctoPrint printers for Prusa Connect
+summary: Adds printers that run on OctoPrint, such as an Ender-3, to your printers list, with their state, temperatures, camera, files and prints.
+codeowner: Titafubaki
+kind: driver
+version: 0.5.0
+license: OCL v1.1 + Micro v1 + NoSaaS v1 + SWAtt v1
+contract_major: 1
+openapi: openapi.json
+
+require:
+  core: ">=0.1.0-beta.4"
+  core-driver.state: "*"
+  core-driver.capabilities: "*"
+  core-driver.ended: "*"
+  core-driver.content: "*"
+  core-driver.progress: "*"
+
+options:
+  - key: auto_connect
+    type: bool
+    default: "true"
+    summary: When a printer is switched on, OctoPrint connects to it by itself. A printer somebody disconnected in OctoPrint stays disconnected.
+  - key: poll_interval
+    type: duration
+    default: 2s
+    summary: How often the state of a printer is read, 500ms or longer.
+  - key: timeout
+    type: duration
+    default: 10s
+    summary: How long one call to OctoPrint may take. An upload may take longer.
+
+# One directory of its own, for the keys that OctoPrints gave.
+needs:
+  data: true
+
+# Every connection the program makes. The install page shows this. An entry has
+# to name one host, and the real ones are the addresses a person adds later, so
+# the usual name stands for them.
+egress:
+  - host: octopi.local
+    ports: [80, 443, 5000]
+    why: Reads and controls each OctoPrint you add, at the address and port you gave. octopi.local stands for them. While you add a printer, it also checks which of the OctoPrints it found answer.
+    sends: The API key of that OctoPrint, your commands and the files you print.
+  - host: 224.0.0.251
+    ports: [5353]
+    why: Looks for OctoPrints on your local network while you add a printer. This is the multicast DNS address, which never leaves the local network.
+    sends: The question which OctoPrints are there. Nothing about you or your printers.
+
+platforms:
+  - linux_amd64
+  - linux_arm64
+  - linux_arm
+  - darwin_amd64
+  - darwin_arm64
+  - windows_amd64
+
+ui:
+  entry: ui/index.js
+  library: ">=0.0.1 <1.0.0"
+  contributes:
+    settings:
+      - id: printers
+        title: OctoPrint printers
+    device_header:
+      - id: link
+        title: OctoPrint connection
+
+# What the server has to know before the program runs. Both lines are written by
+# `UPDATE_MANIFEST=1 go test ./driver -run TestManifest`, never by hand.
+driver:
+  dialect: {"brands":["OctoPrint"],"needs":"address","models":[{"model":"OctoPrint","display_name":"OctoPrint printer","vendor":"OctoPrint","artwork":{"media_type":"image/svg+xml","bytes":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGE4Zjk4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgPHBhdGggZD0iTTEwIDg0aDc2TTE4IDg0di04aDYwdjhNMjQgNzZWMTJoNDh2NjRNMjQgMzZoNDgiLz4KICA8cmVjdCB4PSIzOCIgeT0iMjgiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxNiIgcng9IjIiIGZpbGw9IiM4YThmOTgiIHN0cm9rZT0ibm9uZSIvPgogIDxwYXRoIGQ9Ik00NyA0NHY3Ii8+CiAgPHBhdGggZD0iTTI4IDY2aDQwIi8+CiAgPHJlY3QgeD0iMzgiIHk9IjU1IiB3aWR0aD0iMTgiIGhlaWdodD0iOSIgZmlsbD0iI2ZhNjgzMSIgc3Ryb2tlPSJub25lIi8+Cjwvc3ZnPgo="}},{"model":"Ender-3","display_name":"Ender-3","vendor":"Creality","artwork":{"media_type":"image/svg+xml","bytes":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGE4Zjk4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgPHBhdGggZD0iTTEwIDg0aDc2TTE4IDg0di04aDYwdjhNMjQgNzZWMTJoNDh2NjRNMjQgMzZoNDgiLz4KICA8cmVjdCB4PSIzOCIgeT0iMjgiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxNiIgcng9IjIiIGZpbGw9IiM4YThmOTgiIHN0cm9rZT0ibm9uZSIvPgogIDxwYXRoIGQ9Ik00NyA0NHY3Ii8+CiAgPHBhdGggZD0iTTI4IDY2aDQwIi8+CiAgPHJlY3QgeD0iMzgiIHk9IjU1IiB3aWR0aD0iMTgiIGhlaWdodD0iOSIgZmlsbD0iI2ZhNjgzMSIgc3Ryb2tlPSJub25lIi8+Cjwvc3ZnPgo="}},{"model":"Ender-3 V2","display_name":"Ender-3 V2","vendor":"Creality","artwork":{"media_type":"image/svg+xml","bytes":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGE4Zjk4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgPHBhdGggZD0iTTEwIDg0aDc2TTE4IDg0di04aDYwdjhNMjQgNzZWMTJoNDh2NjRNMjQgMzZoNDgiLz4KICA8cmVjdCB4PSIzOCIgeT0iMjgiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxNiIgcng9IjIiIGZpbGw9IiM4YThmOTgiIHN0cm9rZT0ibm9uZSIvPgogIDxwYXRoIGQ9Ik00NyA0NHY3Ii8+CiAgPHBhdGggZD0iTTI4IDY2aDQwIi8+CiAgPHJlY3QgeD0iMzgiIHk9IjU1IiB3aWR0aD0iMTgiIGhlaWdodD0iOSIgZmlsbD0iI2ZhNjgzMSIgc3Ryb2tlPSJub25lIi8+Cjwvc3ZnPgo="}}],"states":{"states":[{"state":"OFFLINE","display_name":"Not connected to OctoPrint","accepts":["core.command.start_print","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"BUSY","display_name":"Busy","accepts":["core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"IDLE","display_name":"Idle","accepts":["core.command.start_print","core.command.set_nozzle_temperature","core.command.set_bed_temperature","core.command.home","core.command.move","core.command.move_z","core.command.move_e","core.command.disable_steppers","core.command.send_gcode","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"PRINTING","display_name":"Printing","accepts":["core.command.pause_print","core.command.stop_print","core.command.set_nozzle_temperature","core.command.set_bed_temperature","core.command.send_gcode","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"PAUSED","display_name":"Paused","accepts":["core.command.resume_print","core.command.stop_print","core.command.set_nozzle_temperature","core.command.set_bed_temperature","core.command.move_e","core.command.send_gcode","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"FINISHED","display_name":"Finished","accepts":["core.command.start_print","core.command.set_nozzle_temperature","core.command.set_bed_temperature","core.command.home","core.command.move","core.command.move_z","core.command.move_e","core.command.disable_steppers","core.command.send_gcode","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"STOPPED","display_name":"Stopped","accepts":["core.command.start_print","core.command.set_nozzle_temperature","core.command.set_bed_temperature","core.command.home","core.command.move","core.command.move_z","core.command.move_e","core.command.disable_steppers","core.command.send_gcode","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]},{"state":"ERROR","display_name":"Error","accepts":["core.command.start_print","core.command.send_state_info","core.command.send_info","core.command.send_file_info","core.command.create_folder","core.command.delete_file","core.command.delete_folder"]}],"transitions":[{"from":"IDLE","to":"PRINTING","verb":"core.command.start_print"},{"from":"FINISHED","to":"PRINTING","verb":"core.command.start_print"},{"from":"STOPPED","to":"PRINTING","verb":"core.command.start_print"},{"from":"OFFLINE","to":"PRINTING","verb":"core.command.start_print"},{"from":"ERROR","to":"PRINTING","verb":"core.command.start_print"},{"from":"PRINTING","to":"PAUSED","verb":"core.command.pause_print"},{"from":"PAUSED","to":"PRINTING","verb":"core.command.resume_print"},{"from":"PRINTING","to":"STOPPED","verb":"core.command.stop_print"},{"from":"PAUSED","to":"STOPPED","verb":"core.command.stop_print"},{"from":"IDLE","to":"PRINTING"},{"from":"PRINTING","to":"PAUSED"},{"from":"PAUSED","to":"PRINTING"},{"from":"PRINTING","to":"STOPPED"},{"from":"PAUSED","to":"STOPPED"},{"from":"PRINTING","to":"FINISHED"},{"from":"FINISHED","to":"PRINTING"},{"from":"STOPPED","to":"PRINTING"},{"from":"OFFLINE","to":"BUSY"},{"from":"OFFLINE","to":"IDLE"},{"from":"OFFLINE","to":"PRINTING"},{"from":"BUSY","to":"OFFLINE"},{"from":"BUSY","to":"IDLE"},{"from":"BUSY","to":"ERROR"},{"from":"IDLE","to":"OFFLINE"},{"from":"FINISHED","to":"OFFLINE"},{"from":"STOPPED","to":"OFFLINE"},{"from":"PRINTING","to":"OFFLINE"},{"from":"PAUSED","to":"OFFLINE"},{"from":"IDLE","to":"ERROR"},{"from":"PRINTING","to":"ERROR"},{"from":"ERROR","to":"OFFLINE"},{"from":"ERROR","to":"BUSY"}]}}
+  baseline: {"core.command.create_folder":{"flag":true},"core.command.create_folder#path":{"flag":true,"kind":"string","required":true},"core.command.delete_file":{"flag":true},"core.command.delete_file#path":{"flag":true,"kind":"string","required":true},"core.command.delete_folder":{"flag":true},"core.command.delete_folder#path":{"flag":true,"kind":"string","required":true},"core.command.disable_steppers":{"flag":true},"core.command.home":{"flag":true},"core.command.home#axis":{"flag":true,"kind":"string","supported":["X","Y","Z","XY","XZ","YZ","XYZ"]},"core.command.move":{"flag":true},"core.command.move#feedrate":{"flag":true,"kind":"integer","required":true,"limit":30000,"has_limit":true,"min":1,"has_min":true,"unit":"mm/min"},"core.command.move#x":{"flag":true,"kind":"number","unit":"mm"},"core.command.move#y":{"flag":true,"kind":"number","unit":"mm"},"core.command.move_e":{"flag":true},"core.command.move_e#feedrate":{"flag":true,"kind":"integer","required":true,"limit":30000,"has_limit":true,"min":1,"has_min":true,"unit":"mm/min"},"core.command.move_e#length":{"flag":true,"kind":"number","required":true,"limit":200,"has_limit":true,"min":-200,"has_min":true,"unit":"mm"},"core.command.move_z":{"flag":true},"core.command.move_z#distance":{"flag":true,"kind":"number","required":true,"unit":"mm"},"core.command.move_z#feedrate":{"flag":true,"kind":"integer","required":true,"limit":30000,"has_limit":true,"min":1,"has_min":true,"unit":"mm/min"},"core.command.pause_print":{"flag":true},"core.command.resume_print":{"flag":true},"core.command.send_file_info":{"flag":true},"core.command.send_file_info#path":{"flag":true,"kind":"string","required":true},"core.command.send_gcode":{"flag":true},"core.command.send_gcode#gcode":{"flag":true,"kind":"string","required":true,"limit":256,"has_limit":true},"core.command.send_info":{"flag":true},"core.command.send_state_info":{"flag":true},"core.command.set_bed_temperature":{"flag":true},"core.command.set_bed_temperature#bed_temperature":{"flag":true,"kind":"integer","required":true,"limit":120,"has_limit":true,"has_min":true,"unit":"celsius"},"core.command.set_nozzle_temperature":{"flag":true},"core.command.set_nozzle_temperature#nozzle_temperature":{"flag":true,"kind":"integer","required":true,"limit":300,"has_limit":true,"has_min":true,"unit":"celsius"},"core.command.set_nozzle_temperature#tool":{"flag":true,"kind":"integer","has_min":true},"core.command.start_print":{"flag":true},"core.command.start_print#path":{"flag":true,"kind":"string","required":true},"core.command.stop_print":{"flag":true},"core.feature.file_upload":{"flag":true},"core.feature.file_upload_sequential":{"flag":true}}

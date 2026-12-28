@@ -1,0 +1,372 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "octoprint",
+    "version": "0.5.0",
+    "description": "The calls the page of the OctoPrint module makes to find an OctoPrint and to get a key from it."
+  },
+  "components": {
+    "schemas": {
+      "Printer": {
+        "type": "object",
+        "description": "Which printer is meant.",
+        "properties": {
+          "unit_uid": {
+            "type": "string",
+            "description": "The unit_uid option of the printer's endpoint."
+          }
+        },
+        "required": [
+          "unit_uid"
+        ]
+      },
+      "Found": {
+        "type": "object",
+        "description": "One OctoPrint on the network.",
+        "properties": {
+          "unit_uid": {
+            "type": "string",
+            "description": "The identity the printer gets once it is added. It stays when the address changes."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the OctoPrint is called."
+          },
+          "named": {
+            "type": "boolean",
+            "description": "Whether somebody chose the name. Otherwise it is the host name."
+          },
+          "address": {
+            "type": "string",
+            "description": "Where it answers."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of OctoPrint."
+          },
+          "model": {
+            "type": "string",
+            "description": "The printer model, where OctoPrint's name or model names one this module knows."
+          },
+          "vendor": {
+            "type": "string",
+            "description": "Who made the printer, beside model."
+          }
+        },
+        "required": [
+          "unit_uid",
+          "name",
+          "named",
+          "address"
+        ]
+      },
+      "KeyState": {
+        "type": "string",
+        "enum": [
+          "none",
+          "waiting",
+          "refused",
+          "failed",
+          "held"
+        ],
+        "description": "none: OctoPrint gave no key. waiting: somebody has to press Allow in OctoPrint. refused: somebody declined, or nobody answered in time. failed: OctoPrint did not take the question. held: OctoPrint gave a key."
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "One refusal, as RFC 9457 names it.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "about:blank, because this module publishes no page per code."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status, repeated in the body."
+          },
+          "code": {
+            "type": "string",
+            "description": "This module's own code, such as octoprint/NO_PRINTER."
+          },
+          "title": {
+            "type": "string",
+            "description": "What went wrong, in one phrase that never varies."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong this time."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "What the code fills in, which is nothing here."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether sending the same request again could work."
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "code",
+          "title",
+          "detail",
+          "params",
+          "retryable"
+        ]
+      },
+      "LinkState": {
+        "type": "string",
+        "enum": [
+          "up",
+          "off",
+          "apart",
+          "connecting",
+          "failed"
+        ],
+        "description": "up: OctoPrint talks to its printer. off: it sees no printer. apart: it sees one and is not connected to it. connecting: it connects. failed: it lost the printer, or the last attempt came to nothing."
+      }
+    },
+    "responses": {
+      "Refused": {
+        "description": "The module refused the call.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Refusal"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/search": {
+      "post": {
+        "operationId": "search-octoprints",
+        "summary": "Look for OctoPrints on the network",
+        "description": "Asks the local network for OctoPrints for three seconds. Answers those that can hand out a key and that this server does not connect to yet.",
+        "responses": {
+          "200": {
+            "description": "What answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "found": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Found"
+                      },
+                      "description": "The OctoPrints, by name."
+                    }
+                  },
+                  "required": [
+                    "found"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/keys": {
+      "get": {
+        "operationId": "list-octoprint-keys",
+        "summary": "How it stands with the keys",
+        "description": "The printers whose OctoPrint was asked for a key, by unit_uid. It never carries a key.",
+        "responses": {
+          "200": {
+            "description": "The states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/KeyState"
+                      },
+                      "description": "The state of each, by unit_uid."
+                    }
+                  },
+                  "required": [
+                    "keys"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/ask": {
+      "post": {
+        "operationId": "ask-octoprint",
+        "summary": "Ask an OctoPrint for a key",
+        "description": "Shows a question in the window of the printer's OctoPrint. Somebody who is signed in there has ten minutes to press Allow. The module then keeps the key and connects.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Printer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The question is on its way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "$ref": "#/components/schemas/KeyState"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/forget": {
+      "post": {
+        "operationId": "forget-octoprint-key",
+        "summary": "Forget the key an OctoPrint gave",
+        "description": "Drops the key, and takes back a question that is still open. The key stays valid in OctoPrint until it is removed there.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Printer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The key is gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "$ref": "#/components/schemas/KeyState"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/links": {
+      "get": {
+        "operationId": "list-octoprint-links",
+        "summary": "How it stands between OctoPrint and its printer",
+        "description": "The printers whose OctoPrint this server reaches, by unit_uid.",
+        "responses": {
+          "200": {
+            "description": "The states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/LinkState"
+                      },
+                      "description": "The state of each, by unit_uid."
+                    },
+                    "auto": {
+                      "type": "boolean",
+                      "description": "Whether OctoPrint is told to connect without anybody asking."
+                    }
+                  },
+                  "required": [
+                    "links",
+                    "auto"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/connect": {
+      "post": {
+        "operationId": "connect-octoprint",
+        "summary": "Connect an OctoPrint to its printer",
+        "description": "Tells OctoPrint to connect to the printer on its USB port, as Connect does there. It answers at once, and the state says how it went. Some printers restart when that happens.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Printer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OctoPrint took the order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "$ref": "#/components/schemas/LinkState"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# What build.sh fetches and writes.
+/.core/
+/release/
+/*.tar.gz
+
+# A signing key never belongs in here.
+*.pem
